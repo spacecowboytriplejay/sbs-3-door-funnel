@@ -495,8 +495,6 @@ const logoAssets = [
   { src: "/assets/mufg_59398bb3.svg",      alt: "MUFG" },
   { src: "/assets/un_4f379338.svg",        alt: "United Nations" },
   { src: "/assets/byd_31bdfb65.svg",       alt: "BYD" },
-  { src: "/assets/huawei_aca3a3c3.webp",    alt: "Huawei" },
-  { src: "/assets/oreflo_681800c2.svg",    alt: "OreFlo.ai" },
   { src: "/assets/dji_7d814277.svg",       alt: "DJI" },
   // TODO: Insert Cherry logo here once user uploads the SVG asset
   // TODO: Insert Google logo here once user uploads the SVG asset
