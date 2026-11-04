@@ -82,6 +82,37 @@ function track(event: string, payload: Record<string, string | number> = {}) {
   }
 }
 
+/* Lead intake: every door posts to one JJJvR intake (sheet + Telegram ping).
+   Until INTAKE_URL is set, the full record is packed into the legacy sheet. */
+const INTAKE_URL = "";
+const LEGACY_INTAKE_URL = "https://script.google.com/macros/s/AKfycbz_7hPppdEDpZyd_IUpHC0J9JZ3Mi--fn79na-S8-xaNwI_aR-HA_sE_fY7Y3WjhDQI/exec";
+const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"] as const;
+
+function storedUtms(): Record<string, string> {
+  if (typeof window === "undefined") return {};
+  try {
+    const q = new URLSearchParams(window.location.search);
+    const fresh: Record<string, string> = {};
+    UTM_KEYS.forEach((k) => { const v = q.get(k); if (v) fresh[k] = v; });
+    if (Object.keys(fresh).length) { localStorage.setItem("sbs_utm", JSON.stringify(fresh)); return fresh; }
+    return JSON.parse(localStorage.getItem("sbs_utm") || "{}");
+  } catch { return {}; }
+}
+if (typeof window !== "undefined") storedUtms();
+
+function sendLead(fields: Record<string, string>) {
+  if (typeof window === "undefined") return;
+  const all: Record<string, string> = { ...storedUtms(), ...fields, page: window.location.pathname };
+  let body = new URLSearchParams();
+  if (INTAKE_URL) {
+    Object.entries(all).forEach(([k, v]) => v && body.set(k, v));
+  } else {
+    const packed = Object.entries(all).filter(([k, v]) => v && k !== "email" && k !== "source").map(([k, v]) => `${k}=${String(v).replace(/[|\s]+/g, " ")}`);
+    body = new URLSearchParams({ email: all.email || "no-email@sbs-qualify", source: `${all.source || "sbs"} | ${packed.join(" | ")}` });
+  }
+  fetch(INTAKE_URL || LEGACY_INTAKE_URL, { method: "POST", mode: "no-cors", body }).catch(() => {});
+}
+
 function usePageMeta(title: string, description: string) {
   useEffect(() => {
     document.title = title;
@@ -2134,9 +2165,15 @@ function QualifyPage() {
     if (step < questions.length - 1) {
       setTimeout(() => setStep(step + 1), 280);
     } else {
-      // All answered - route
-      track("Lead", { content_name: "Qualify form completed" });
+      // All answered - record the answers, then route.
+      // Lead fires only on /qualified, so ad optimisation learns from qualified buyers.
       const disqualified = isDisqualified(newAnswers);
+      const summary = {
+        stage: newAnswers[0] ?? "", bottleneck: newAnswers[1] ?? "", prior_agency: newAnswers[2] ?? "",
+        budget: newAnswers[3] ?? "", urgency: newAnswers[4] ?? "",
+      };
+      try { sessionStorage.setItem("sbs_qualify", JSON.stringify(summary)); } catch { /* storage blocked */ }
+      sendLead({ route: "sbs", source: "sbs-qualify", qualified: disqualified ? "no" : "yes", ...summary });
       if (disqualified) {
         window.location.href = "/not-a-fit";
       } else {
@@ -2334,6 +2371,20 @@ function QualifiedPage() {
   );
 
   const CALENDLY_URL = "https://calendly.com/selfbuiltystems-io/15min";
+  const calendlyTracking = (() => {
+    const params = new URLSearchParams();
+    const utm = storedUtms();
+    params.set("utm_source", utm.utm_source || "selfbuiltsystems.com");
+    params.set("utm_medium", utm.utm_medium || "website");
+    params.set("utm_campaign", utm.utm_campaign || "qualify");
+    if (utm.utm_content) params.set("utm_content", utm.utm_content);
+    try {
+      const a = JSON.parse(sessionStorage.getItem("sbs_qualify") || "{}");
+      const term = [a.stage, a.budget, a.urgency, a.bottleneck].filter(Boolean).join("_");
+      if (term) params.set("utm_term", term);
+    } catch { /* storage blocked */ }
+    return params.toString();
+  })();
 
   useEffect(() => {
     track("Lead", { content_name: "Qualified page reached" });
@@ -2361,7 +2412,7 @@ function QualifiedPage() {
         <div className="qualified-calendly-wrap">
           <div
             className="calendly-inline-widget"
-            data-url={`${CALENDLY_URL}?hide_event_type_details=1&hide_gdpr_banner=1&background_color=07070a&text_color=f5f5f0&primary_color=c9c9b8`}
+            data-url={`${CALENDLY_URL}?hide_event_type_details=1&hide_gdpr_banner=1&background_color=07070a&text_color=f5f5f0&primary_color=c9c9b8&${calendlyTracking}`}
             style={{ minWidth: "320px", height: "700px" }}
           />
         </div>
