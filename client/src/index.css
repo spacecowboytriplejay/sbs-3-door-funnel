@@ -3298,3 +3298,14 @@ h2 em {
     grid-template-columns: 1fr;
   }
 }
+
+/* qualify: contact capture step */
+.qualify-contact { display: flex; flex-direction: column; gap: 14px; }
+.qualify-field { display: flex; flex-direction: column; gap: 6px; }
+.qualify-field span { font-family: "IBM Plex Mono", monospace; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: #8a8a92; }
+.qualify-field input { padding: 14px 16px; border: 0.5px solid #1d1d22; background: rgba(12, 12, 17, 0.82); color: #f5f5f0; font-family: "Inter", sans-serif; font-size: 15px; }
+.qualify-field input:focus { outline: none; border-color: #c9c9b8; }
+.qualify-consent { display: flex; gap: 10px; align-items: flex-start; font-family: "Inter", sans-serif; font-size: 13px; line-height: 1.5; color: #8a8a92; }
+.qualify-consent input { margin-top: 3px; accent-color: #c9c9b8; }
+.qualify-error { font-family: "Inter", sans-serif; font-size: 13px; color: #f5f5f0; margin: 0; }
+.qualify-submit { text-align: center; color: #f5f5f0; border-color: #c9c9b8; margin-top: 6px; }

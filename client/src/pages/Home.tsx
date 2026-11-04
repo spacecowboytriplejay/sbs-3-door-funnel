@@ -84,7 +84,7 @@ function track(event: string, payload: Record<string, string | number> = {}) {
 
 /* Lead intake: every door posts to one JJJvR intake (sheet + Telegram ping).
    Until INTAKE_URL is set, the full record is packed into the legacy sheet. */
-const INTAKE_URL = "";
+const INTAKE_URL = "https://cbmbvxbrmzlfkqtqqwbp.supabase.co/functions/v1/lead";
 const LEGACY_INTAKE_URL = "https://script.google.com/macros/s/AKfycbz_7hPppdEDpZyd_IUpHC0J9JZ3Mi--fn79na-S8-xaNwI_aR-HA_sE_fY7Y3WjhDQI/exec";
 const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"] as const;
 
@@ -2159,31 +2159,44 @@ function QualifyPage() {
     return false;
   }
 
+  const [contact, setContact] = useState({ name: "", email: "", company: "", consent: false });
+  const [contactError, setContactError] = useState("");
+  const onContactStep = step === questions.length;
+
   function handleSelect(questionId: number, value: string) {
     const newAnswers = { ...answers, [questionId]: value };
     setAnswers(newAnswers);
-    if (step < questions.length - 1) {
-      setTimeout(() => setStep(step + 1), 280);
-    } else {
-      // All answered - record the answers, then route.
-      // Lead fires only on /qualified, so ad optimisation learns from qualified buyers.
-      const disqualified = isDisqualified(newAnswers);
-      const summary = {
-        stage: newAnswers[0] ?? "", bottleneck: newAnswers[1] ?? "", prior_agency: newAnswers[2] ?? "",
-        budget: newAnswers[3] ?? "", urgency: newAnswers[4] ?? "",
-      };
-      try { sessionStorage.setItem("sbs_qualify", JSON.stringify(summary)); } catch { /* storage blocked */ }
-      sendLead({ route: "sbs", source: "sbs-qualify", qualified: disqualified ? "no" : "yes", ...summary });
-      if (disqualified) {
-        window.location.href = "/not-a-fit";
-      } else {
-        window.location.href = "/qualified";
-      }
-    }
+    // After the last question comes one contact step, so every applicant is captured
+    // even if they never finish booking.
+    setTimeout(() => setStep(step + 1), 280);
   }
 
-  const current = questions[step];
-  const progress = Math.round(((step) / questions.length) * 100);
+  function finish(e: React.FormEvent) {
+    e.preventDefault();
+    const email = contact.email.trim();
+    if (!contact.name.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !contact.consent) {
+      setContactError("Add your name, a valid email, and tick the consent box to continue.");
+      return;
+    }
+    // Lead fires only on /qualified, so ad optimisation learns from qualified buyers.
+    const disqualified = isDisqualified(answers);
+    const summary = {
+      stage: answers[0] ?? "", bottleneck: answers[1] ?? "", prior_agency: answers[2] ?? "",
+      budget: answers[3] ?? "", urgency: answers[4] ?? "",
+    };
+    try {
+      sessionStorage.setItem("sbs_qualify", JSON.stringify(summary));
+      sessionStorage.setItem("sbs_contact", JSON.stringify({ name: contact.name.trim(), email }));
+    } catch { /* storage blocked */ }
+    sendLead({
+      route: "sbs", source: "sbs-qualify", qualified: disqualified ? "no" : "yes", ...summary,
+      name: contact.name.trim(), email, company: contact.company.trim(), consent: "on",
+    });
+    window.location.href = disqualified ? "/not-a-fit" : "/qualified";
+  }
+
+  const current = questions[Math.min(step, questions.length - 1)];
+  const progress = Math.round(((step) / (questions.length + 1)) * 100);
 
   return (
     <div className="page-shell">
@@ -2193,21 +2206,48 @@ function QualifyPage() {
           <div className="qualify-progress-bar">
             <div className="qualify-progress-fill" style={{ width: `${progress}%` }} />
           </div>
-          <p className="qualify-step-label">
-            Question {step + 1} of {questions.length}
-          </p>
-          <h2 className="qualify-question">{current.label}</h2>
-          <div className="qualify-options">
-            {current.options.map((opt) => (
-              <button
-                key={opt.value}
-                className={`qualify-option ${answers[current.id] === opt.value ? "qualify-option--selected" : ""}`}
-                onClick={() => handleSelect(current.id, opt.value)}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
+          {onContactStep ? (
+            <form className="qualify-contact" onSubmit={finish} noValidate>
+              <p className="qualify-step-label">Last step</p>
+              <h2 className="qualify-question">Where should we send your call details?</h2>
+              <label className="qualify-field">
+                <span>Name</span>
+                <input autoComplete="name" value={contact.name} onChange={(e) => { setContact({ ...contact, name: e.target.value }); setContactError(""); }} required />
+              </label>
+              <label className="qualify-field">
+                <span>Work email</span>
+                <input type="email" autoComplete="email" value={contact.email} onChange={(e) => { setContact({ ...contact, email: e.target.value }); setContactError(""); }} required />
+              </label>
+              <label className="qualify-field">
+                <span>Company</span>
+                <input autoComplete="organization" value={contact.company} onChange={(e) => setContact({ ...contact, company: e.target.value })} />
+              </label>
+              <label className="qualify-consent">
+                <input type="checkbox" checked={contact.consent} onChange={(e) => { setContact({ ...contact, consent: e.target.checked }); setContactError(""); }} />
+                <span>I agree that Selfbuiltsystems may store these details to assess my application and contact me about it.</span>
+              </label>
+              {contactError && <p className="qualify-error" role="alert">{contactError}</p>}
+              <button type="submit" className="qualify-option qualify-submit">See if we are a fit →</button>
+            </form>
+          ) : (
+            <>
+              <p className="qualify-step-label">
+                Question {step + 1} of {questions.length}
+              </p>
+              <h2 className="qualify-question">{current.label}</h2>
+              <div className="qualify-options">
+                {current.options.map((opt) => (
+                  <button
+                    key={opt.value}
+                    className={`qualify-option ${answers[current.id] === opt.value ? "qualify-option--selected" : ""}`}
+                    onClick={() => handleSelect(current.id, opt.value)}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
         </div>
       </main>
       <Footer />
@@ -2382,6 +2422,10 @@ function QualifiedPage() {
       const a = JSON.parse(sessionStorage.getItem("sbs_qualify") || "{}");
       const term = [a.stage, a.budget, a.urgency, a.bottleneck].filter(Boolean).join("_");
       if (term) params.set("utm_term", term);
+      // Prefill Calendly so the booking matches the lead record by email.
+      const c = JSON.parse(sessionStorage.getItem("sbs_contact") || "{}");
+      if (c.name) params.set("name", c.name);
+      if (c.email) params.set("email", c.email);
     } catch { /* storage blocked */ }
     return params.toString();
   })();
