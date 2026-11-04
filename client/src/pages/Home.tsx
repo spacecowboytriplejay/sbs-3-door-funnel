@@ -85,6 +85,7 @@ function track(event: string, payload: Record<string, string | number> = {}) {
 /* Lead intake: every door posts to one JJJvR intake (sheet + Telegram ping).
    Until INTAKE_URL is set, the full record is packed into the legacy sheet. */
 const INTAKE_URL = "https://cbmbvxbrmzlfkqtqqwbp.supabase.co/functions/v1/lead";
+const BOOKING_HOOK = "https://cbmbvxbrmzlfkqtqqwbp.supabase.co/functions/v1/calendly";
 const LEGACY_INTAKE_URL = "https://script.google.com/macros/s/AKfycbz_7hPppdEDpZyd_IUpHC0J9JZ3Mi--fn79na-S8-xaNwI_aR-HA_sE_fY7Y3WjhDQI/exec";
 const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"] as const;
 
@@ -2437,7 +2438,38 @@ function QualifiedPage() {
     script.src = "https://assets.calendly.com/assets/external/widget.js";
     script.async = true;
     document.body.appendChild(script);
+
+    // When the embedded calendar confirms a booking, tell the Sales Desk.
+    // Works on any Calendly plan; the webhook (if set up) dedupes on the invitee URI.
+    let sent = false;
+    const onMessage = (e: MessageEvent) => {
+      if (sent || e.origin !== "https://calendly.com") return;
+      const d = e.data as { event?: string; payload?: { invitee?: { uri?: string }; event?: { uri?: string } } };
+      if (d?.event !== "calendly.event_scheduled") return;
+      sent = true;
+      let c: { name?: string; email?: string } = {};
+      try { c = JSON.parse(sessionStorage.getItem("sbs_contact") || "{}"); } catch { /* storage blocked */ }
+      track("Schedule", { content_name: "Strategy call booked" });
+      if (!c.email) return;
+      fetch(BOOKING_HOOK, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          source: "widget",
+          event: "invitee.created",
+          payload: {
+            email: c.email,
+            name: c.name,
+            uri: d.payload?.invitee?.uri,
+            scheduled_event: { uri: d.payload?.event?.uri, name: "SBS Strategy Call" },
+          },
+        }),
+        keepalive: true,
+      }).catch(() => {});
+    };
+    window.addEventListener("message", onMessage);
     return () => {
+      window.removeEventListener("message", onMessage);
       document.body.removeChild(script);
     };
   }, []);
