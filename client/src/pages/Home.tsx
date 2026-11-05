@@ -432,20 +432,24 @@ function Eyebrow({ children }: { children: React.ReactNode }) {
 }
 
 const YOUTUBE_VIDEO_ID = "8YMdujiEBWw";
-const YOUTUBE_URL = `https://youtu.be/${YOUTUBE_VIDEO_ID}`;
 
 function VslBlock({
   caption,
   longForm = false,
+  videoId = YOUTUBE_VIDEO_ID,
+  onPlay,
 }: {
   caption: string;
   duration?: string;
   longForm?: boolean;
+  videoId?: string;
+  onPlay?: () => void;
 }) {
   const [playing, setPlaying] = useState(false);
 
   function handlePlay() {
     track("ViewContent", { content_name: caption });
+    onPlay?.();
     setPlaying(true);
   }
 
@@ -454,7 +458,7 @@ function VslBlock({
       <div className="vsl-frame" aria-label={caption}>
         {playing ? (
           <iframe
-            src={`https://www.youtube.com/embed/${YOUTUBE_VIDEO_ID}?autoplay=1&rel=0&modestbranding=1`}
+            src={`https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0&modestbranding=1`}
             title={caption}
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
             allowFullScreen
@@ -462,7 +466,7 @@ function VslBlock({
           />
         ) : (
           <>
-            <img src={`https://img.youtube.com/vi/${YOUTUBE_VIDEO_ID}/maxresdefault.jpg`} alt={caption} className="vsl-thumbnail" />
+            <img src={`https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`} alt={caption} className="vsl-thumbnail" />
             <div className="vsl-overlay" />
             <button
               className="play-button"
@@ -472,7 +476,7 @@ function VslBlock({
               &#9654;
             </button>
             <a
-              href={YOUTUBE_URL}
+              href={`https://youtu.be/${videoId}`}
               target="_blank"
               rel="noopener noreferrer"
               className="vsl-watch-link"
@@ -753,6 +757,33 @@ const founderReviews = [
   },
 ];
 
+/* Pre-call page proof: the three case studies plus Kesty, and the reviews that
+   carry the international position (no named FMCG employer, no regional framing). */
+const precallCases: typeof caseStudies = [
+  caseStudies[0],
+  {
+    face: "/assets/IMG_2849_96b438d7.jpg",
+    name: "Dr. Kat Kesty",
+    title: "Physician & Founder",
+    company: "St. Petersburg Skin & Laser",
+    companyUrl: "#",
+    before:
+      "A physician-led practice with a modest following. Growth was tied to referrals and to how many hours the founder could personally work.",
+    after:
+      "Personal brand, content engine, VSL and practice systems installed. A second fellowship-trained doctor added. Both fully booked.",
+    roi: "$1.2M to $3.6M in 23 months",
+    quote:
+      "Jean-Jacques has a rare ability to see the full picture of a business and identify exactly where the leverage is. His thinking is precise, his execution is fast, and the results speak for themselves.",
+  },
+  caseStudies[1],
+  caseStudies[2],
+];
+
+const PRECALL_REVIEW_NAMES = ["Molemo Nthate Bogoshe Morgan", "Edgars Podnieks", "Dean White"];
+const precallReviews = PRECALL_REVIEW_NAMES
+  .map((n) => founderReviews.find((r) => r.name === n))
+  .filter((r): r is (typeof founderReviews)[number] => Boolean(r));
+
 /* ─────────────────────────────────────────────
    PROOF COMPONENTS
 ───────────────────────────────────────────── */
@@ -794,17 +825,25 @@ function FounderAuthorityStrip() {
   );
 }
 
-function CaseStudySection() {
+function CaseStudySection({
+  items = caseStudies,
+  eyebrow = "PROOF OF WORK",
+  heading = "The firms that moved. The results they got.",
+}: {
+  items?: typeof caseStudies;
+  eyebrow?: string;
+  heading?: string;
+} = {}) {
   return (
     <section className="case-study-section" aria-label="Proof of work">
       <FadeUp>
         <div className="section-heading">
-          <Eyebrow>PROOF OF WORK</Eyebrow>
-          <h2>The firms that moved. The results they got.</h2>
+          <Eyebrow>{eyebrow}</Eyebrow>
+          <h2>{heading}</h2>
         </div>
       </FadeUp>
       <div className="case-study-grid">
-        {caseStudies.map((cs, i) => (
+        {items.map((cs, i) => (
           <FadeUp key={i} delay={i * 0.12}>
           <article className="case-study-card">
             <div className="cs-header">
@@ -1145,10 +1184,10 @@ function QualificationForm() {
       const body = Object.entries(fields)
         .map(([k, v]) => `${k}: ${v}`)
         .join("%0A");
-      window.location.href = `mailto:hello@selfbuiltsystems.com?subject=Frontier%20OS%20Application%20%E2%80%94%20${encodeURIComponent(fields.Name)}&body=${body}`;
+      window.location.href = `mailto:info@selfbuiltsystems.com?subject=Frontier%20OS%20Application%20-%20${encodeURIComponent(fields.Name)}&body=${body}`;
       setSubmitted(true);
     } else {
-      setSubmitError("Submission failed. Please try again or email hello@selfbuiltsystems.com directly.");
+      setSubmitError("Submission failed. Please try again or email info@selfbuiltsystems.com directly.");
     }
 
     setSubmitting(false);
@@ -1543,10 +1582,10 @@ function SyndicateApplyForm() {
       const body = Object.entries(fields)
         .map(([k, v]) => `${k}: ${v}`)
         .join("%0A");
-      window.location.href = `mailto:hello@selfbuiltsystems.com?subject=Syndicate%20Application%20%E2%80%94%20${encodeURIComponent(fields.Name)}&body=${body}`;
+      window.location.href = `mailto:info@selfbuiltsystems.com?subject=Syndicate%20Application%20-%20${encodeURIComponent(fields.Name)}&body=${body}`;
       setSubmitted(true);
     } else {
-      setSubmitError("Submission failed. Please try again or email hello@selfbuiltsystems.com directly.");
+      setSubmitError("Submission failed. Please try again or email info@selfbuiltsystems.com directly.");
     }
 
     setSubmitting(false);
@@ -1910,7 +1949,7 @@ function NotFoundFunnelPage() {
 /* ─────────────────────────────────────────────
    DOOR I: COMING SOON + WAITLIST
    Emails stored in Airtable table "WaitlistSignups" (same base as Door II).
-   Fallback: mailto to hello@selfbuiltsystems.com if Airtable not configured.
+   Fallback: mailto to info@selfbuiltsystems.com if Airtable not configured.
    To access emails: airtable.com -> your base -> WaitlistSignups table.
 ───────────────────────────────────────────── */
 const AIRTABLE_WAITLIST_TABLE = import.meta.env.VITE_AIRTABLE_WAITLIST_TABLE ?? "WaitlistSignups";
@@ -1947,10 +1986,10 @@ function CheckoutPage({ productKey }: { productKey: string }) {
       setSubmitted(true);
     } else if (result.error === "not_configured") {
       // Fallback: send via mailto so no lead is ever lost
-      window.location.href = `mailto:hello@selfbuiltsystems.com?subject=Waitlist%20Signup%20-%20${encodeURIComponent(product?.name ?? productKey)}&body=Email%3A%20${encodeURIComponent(email.trim())}%0AProduct%3A%20${encodeURIComponent(product?.name ?? productKey)}`;
+      window.location.href = `mailto:info@selfbuiltsystems.com?subject=Waitlist%20Signup%20-%20${encodeURIComponent(product?.name ?? productKey)}&body=Email%3A%20${encodeURIComponent(email.trim())}%0AProduct%3A%20${encodeURIComponent(product?.name ?? productKey)}`;
       setSubmitted(true);
     } else {
-      setError("Something went wrong. Please email hello@selfbuiltsystems.com directly.");
+      setError("Something went wrong. Please email info@selfbuiltsystems.com directly.");
     }
     setSubmitting(false);
   }
@@ -2450,6 +2489,11 @@ function QualifiedPage() {
       let c: { name?: string; email?: string } = {};
       try { c = JSON.parse(sessionStorage.getItem("sbs_contact") || "{}"); } catch { /* storage blocked */ }
       track("Schedule", { content_name: "Strategy call booked" });
+      try {
+        sessionStorage.setItem("sbs_booking", JSON.stringify({ uri: d.payload?.invitee?.uri ?? "", at: Date.now() }));
+      } catch { /* storage blocked */ }
+      // Give Calendly a beat to show its own confirmation, then hand over to the pre-call page.
+      window.setTimeout(() => { window.location.href = "/booking-confirmation"; }, 1200);
       if (!c.email) return;
       fetch(BOOKING_HOOK, {
         method: "POST",
@@ -2505,8 +2549,8 @@ function QualifiedPage() {
             <li>
               <span className="checkout-step-num">02</span>
               <div>
-                <strong>Watch the Frontier OS Brief before the call.</strong>
-                <p>The brief is 8 to 15 minutes. It walks through the full architecture. Operators who watch it first get significantly more out of the call.</p>
+                <strong>Watch the short pre-call video.</strong>
+                <p>As soon as you book, you land on a pre-call page. Watch the video (under three minutes) and confirm your call there. It tells you exactly how to prepare.</p>
               </div>
             </li>
             <li>
@@ -2527,15 +2571,100 @@ function QualifiedPage() {
 /* ─────────────────────────────────────────────
    BOOK-A-CALL FUNNEL: BOOKING CONFIRMATION PAGE
 ───────────────────────────────────────────── */
+/* Set this to the YouTube ID of the 2-3 minute pre-call video once it is uploaded.
+   Until then the page plays the Frontier OS Brief so it never shows an empty frame. */
+const PRECALL_VIDEO_ID = "";
+
+const PRECALL_STEPS: { title: string; body: string; checks?: string[] }[] = [
+  {
+    title: "Confirm the booking.",
+    body: "Your calendar invite is in your inbox. Accept it so it sits in your calendar; the meeting link is inside. Cannot find it? Check spam and promotions, then confirm your call on this page.",
+    checks: ["Invite accepted", "Meeting link saved", "Call confirmed on this page"],
+  },
+  {
+    title: "Set up properly.",
+    body: "A quiet room, a laptop, camera on. Not in the car, not walking between meetings. Treat it like a board meeting, because that is what it is.",
+  },
+  {
+    title: "Bring whoever decides.",
+    body: "If a partner, co-founder or CFO has a say in this decision, bring them on the call. You should not have to re-sell the plan to someone who was not in the room.",
+  },
+  {
+    title: "Come prepared.",
+    body: "Bring a notebook. Know your rough numbers: monthly revenue, and what you spend on marketing, team and tools today. Write down the questions you already have. And answer this in one sentence before we start: what is the single bottleneck costing you the most right now?",
+  },
+];
+
+const PRECALL_FAQ: [string, string][] = [
+  [
+    "Who will I speak with?",
+    "A senior member of the SelfBuiltSystems team who works on the builds. Not a call centre, not a script reader.",
+  ],
+  [
+    "What happens on the call?",
+    "We look at your business, find where time and money are leaking, and test whether the systems we build fit. By the end, we either see a clear plan and decide together whether to move, or we tell you straight that it is not the right fit and point you to what will help.",
+  ],
+  [
+    "Will we talk about investment?",
+    "Yes, once we both know what fits. Every build is scoped to the business, so there is no point quoting before we understand yours.",
+  ],
+  [
+    "What if I need to reschedule?",
+    "Use the reschedule link in your calendar invite. Please do it as early as you can; we hold the slot for you.",
+  ],
+];
+
 function BookingConfirmationPage() {
   usePageMeta(
     "Selfbuiltsystems | Your Call Is Not Yet Confirmed",
-    "Complete these three steps now to secure your Frontier OS strategy call with Selfbuiltsystems and arrive ready to move.",
+    "Watch the short pre-call video, confirm your strategy call with Selfbuiltsystems, and arrive ready to make a decision.",
   );
 
-  useEffect(() => {
-    track("Schedule", { content_name: "Strategy call booked" });
+  const contact = useMemo(() => {
+    try { return JSON.parse(sessionStorage.getItem("sbs_contact") || "{}") as { name?: string; email?: string }; }
+    catch { return {} as { name?: string; email?: string }; }
   }, []);
+  const booking = useMemo(() => {
+    try { return JSON.parse(sessionStorage.getItem("sbs_booking") || "{}") as { uri?: string }; }
+    catch { return {} as { uri?: string }; }
+  }, []);
+  const firstName = (contact.name || "").trim().split(/\s+/)[0] || "";
+  const storeKey = `sbs_confirmed_${(contact.email || "anon").toLowerCase()}`;
+
+  const [confirmed, setConfirmed] = useState(() => {
+    try { return localStorage.getItem(storeKey) === "1"; } catch { return false; }
+  });
+  const [played, setPlayed] = useState(false);
+  const [sending, setSending] = useState(false);
+
+  const videoId = PRECALL_VIDEO_ID || YOUTUBE_VIDEO_ID;
+  const hasPrecallVideo = Boolean(PRECALL_VIDEO_ID);
+
+  useEffect(() => {
+    track("ViewContent", { content_name: "Pre-call page" });
+  }, []);
+
+  function confirmCall() {
+    if (confirmed || sending) return;
+    setSending(true);
+    track("CompleteRegistration", { content_name: "Strategy call confirmed" });
+    const done = () => {
+      setConfirmed(true);
+      setSending(false);
+      try { localStorage.setItem(storeKey, "1"); } catch { /* storage blocked */ }
+    };
+    if (!contact.email) { done(); return; }
+    fetch(BOOKING_HOOK, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        source: "precall",
+        event: "precall.confirmed",
+        payload: { email: contact.email, name: contact.name, uri: booking.uri, played_video: played },
+      }),
+      keepalive: true,
+    }).catch(() => {}).finally(done);
+  }
 
   return (
     <div className="page-shell">
@@ -2543,78 +2672,143 @@ function BookingConfirmationPage() {
       <main className="confirmation-main">
         <div className="confirmation-container">
 
-          {/* URGENCY BANNER */}
-          <div className="confirmation-warning-banner">
-            <span className="confirmation-warning-icon">&#9888;</span>
-            <span>Your call is not yet confirmed. Complete the steps below to lock your slot.</span>
+          <div
+            className={`confirmation-warning-banner ${confirmed ? "confirmation-warning-banner--ok" : ""}`}
+            role="status"
+            aria-live="polite"
+          >
+            <span className="confirmation-warning-icon" aria-hidden="true">{confirmed ? "✓" : "⚠"}</span>
+            <span>
+              {confirmed
+                ? "Your call is confirmed. We will see you there."
+                : "Your call is not confirmed yet. Watch the short video below, then confirm."}
+            </span>
           </div>
 
-          <Eyebrow>BEFORE YOUR CALL</Eyebrow>
-          <h1>Three things that <em>determine the outcome.</em></h1>
-          <p className="confirmation-prose">
-            Most operators who book a strategy call show up unprepared and leave with a conversation instead of a plan. The three steps below take 20 minutes and are the difference between a call that changes your operating model and one that does not. Do not skip them.
-          </p>
+          <div className="precall-head">
+            <Eyebrow>BEFORE YOUR CALL</Eyebrow>
+            <h1>
+              {firstName ? `${firstName}, watch this ` : "Watch this "}
+              <em>before your call.</em>
+            </h1>
+            <p className="confirmation-prose">
+              {hasPrecallVideo
+                ? "Under three minutes. It tells you exactly how to prepare so we can use the time to make a real decision together."
+                : "Start with the Frontier OS Brief. It shows exactly what we build, so we can use the call to make a real decision together."}
+            </p>
+          </div>
 
-          <ol className="confirmation-steps-list">
+          <div className="precall-video">
+            <VslBlock
+              caption={hasPrecallVideo ? "Pre-call brief" : "Frontier OS Brief"}
+              videoId={videoId}
+              longForm
+              onPlay={() => setPlayed(true)}
+            />
+          </div>
 
-            <li className="confirmation-step">
-              <div className="confirmation-step-num">01</div>
-              <div className="confirmation-step-body">
-                <div className="confirmation-step-label">REQUIRED</div>
-                <h3>Watch the Frontier OS Brief now.</h3>
-                <p>
-                  This is the 15-minute brief that explains exactly what Selfbuiltsystems builds, how the intelligence-to-atoms architecture works, and what the first 60 days of deployment looks like. Operators who watch it first arrive with the right questions and leave with a clear deployment plan. Operators who skip it waste the call.
-                </p>
-                <a
-                  href="https://youtu.be/8YMdujiEBWw"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="confirmation-cta-btn"
-                  onClick={() => track("ViewContent", { content_name: "Frontier OS Brief pre-call confirmation" })}
-                >
-                  Watch the Brief Now (15 min)
-                </a>
-              </div>
-            </li>
+          <div className="precall-confirm">
+            <button
+              type="button"
+              className={`confirmation-cta-btn precall-confirm-btn ${confirmed ? "is-done" : ""}`}
+              onClick={confirmCall}
+              disabled={confirmed || sending}
+            >
+              {confirmed ? "Call confirmed" : sending ? "Confirming…" : "I've watched it. Confirm my call"}
+            </button>
+            <p className="precall-confirm-note">
+              {confirmed
+                ? "Keep the calendar invite. The meeting link is inside it."
+                : "One click. It tells the team you are prepared and holds your slot."}
+            </p>
+          </div>
 
-            <li className="confirmation-step">
-              <div className="confirmation-step-num">02</div>
-              <div className="confirmation-step-body">
-                <div className="confirmation-step-label">REQUIRED</div>
-                <h3>Be on video. Be in a quiet room. Be alone.</h3>
-                <p>
-                  We do not take calls on the phone. We do not take calls from moving cars, coffee shops, or shared spaces. This is a working session with a senior member of the Selfbuiltsystems team. It requires your full attention. Camera on. Microphone working. Door closed. The Zoom link is in your calendar invite.
-                </p>
-                <div className="confirmation-checklist">
-                  <div className="confirmation-check-item">&#10003; Check your inbox for the calendar invite</div>
-                  <div className="confirmation-check-item">&#10003; Test your camera and microphone before the call</div>
-                  <div className="confirmation-check-item">&#10003; Find a quiet room with no interruptions</div>
+          <ol className="confirmation-steps-list" aria-label="How to prepare">
+            {PRECALL_STEPS.map((step, i) => (
+              <li className="confirmation-step" key={step.title}>
+                <div className="confirmation-step-num">{String(i + 1).padStart(2, "0")}</div>
+                <div className="confirmation-step-body">
+                  <div className="confirmation-step-label">REQUIRED</div>
+                  <h3>{step.title}</h3>
+                  <p>{step.body}</p>
+                  {step.checks ? (
+                    <div className="confirmation-checklist">
+                      {step.checks.map((c) => (
+                        <div className="confirmation-check-item" key={c}>&#10003; {c}</div>
+                      ))}
+                    </div>
+                  ) : null}
                 </div>
-              </div>
-            </li>
-
-            <li className="confirmation-step">
-              <div className="confirmation-step-num">03</div>
-              <div className="confirmation-step-body">
-                <div className="confirmation-step-label">REQUIRED</div>
-                <h3>Write down your one bottleneck before we start.</h3>
-                <p>
-                  Before the call, write one sentence that answers this question: what is the single biggest operational problem costing you the most right now? Revenue, fulfilment, reporting, acquisition, or something else. One sentence. Bring it to the call. That is where we will start and where we will build the deployment plan from.
-                </p>
-                <div className="confirmation-commitment-block">
-                  <p className="confirmation-commitment-text">
-                    The operators who get the most out of this call are the ones who have already decided they are ready to move. If you are still exploring, this is not the right call yet. If you are ready to install the system, we will build the plan together in 30 minutes.
-                  </p>
-                </div>
-              </div>
-            </li>
-
+              </li>
+            ))}
           </ol>
 
-          <div className="confirmation-footer-note">
-            <p>Need to reschedule? Use the link in your calendar invite. Questions? Email <a href="mailto:hello@selfbuiltsystems.com">hello@selfbuiltsystems.com</a></p>
+          <div className="confirmation-commitment-block">
+            <p className="confirmation-commitment-text">
+              Come ready to make a decision. Yes, no, or not right now: all three are fine. What we will not do is book another call just to think about it.
+            </p>
           </div>
+        </div>
 
+        <div className="precall-proof">
+          <CaseStudySection
+            items={precallCases}
+            eyebrow="WHILE YOU WAIT"
+            heading="Find the operator who looks most like you."
+          />
+
+          <section className="review-strip" aria-label="Operator reviews">
+            <FadeUp><Eyebrow>DIRECT FROM THE OPERATORS</Eyebrow></FadeUp>
+            <div className="review-grid">
+              {precallReviews.map((r, i) => (
+                <FadeUp key={r.name} delay={i * 0.08}>
+                  <article className="review-card">
+                    <div className="review-face">
+                      {!r.face.startsWith("TODO") ? <img src={r.face} alt={r.name} /> : <div className="review-face-placeholder">{r.name.charAt(0)}</div>}
+                    </div>
+                    <blockquote><p>{r.quote}</p></blockquote>
+                    <footer><strong>{r.name}</strong><span>{r.company}</span></footer>
+                  </article>
+                </FadeUp>
+              ))}
+            </div>
+          </section>
+
+          <LogoMarquee label="Operating alongside:" />
+        </div>
+
+        <div className="confirmation-container precall-tail">
+          <section className="precall-faq" aria-label="Questions before the call">
+            <Eyebrow>BEFORE YOU ASK</Eyebrow>
+            {PRECALL_FAQ.map(([q, a]) => (
+              <details className="precall-faq-item" key={q}>
+                <summary>{q}</summary>
+                <p>{a}</p>
+              </details>
+            ))}
+          </section>
+
+          {hasPrecallVideo ? (
+            <a
+              href={`https://youtu.be/${YOUTUBE_VIDEO_ID}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="confirmation-video-link"
+              onClick={() => track("ViewContent", { content_name: "Frontier OS Brief from pre-call page" })}
+            >
+              Go deeper: the 15-minute Frontier OS Brief
+            </a>
+          ) : null}
+
+          {!confirmed ? (
+            <button type="button" className="confirmation-cta-btn" onClick={confirmCall} disabled={sending}>
+              Confirm my call
+            </button>
+          ) : null}
+
+          <div className="confirmation-footer-note">
+            <p>Need to reschedule? Use the link in your calendar invite. Questions? Email <a href="mailto:info@selfbuiltsystems.com">info@selfbuiltsystems.com</a></p>
+          </div>
         </div>
       </main>
       <Footer />

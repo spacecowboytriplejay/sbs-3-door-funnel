@@ -3309,3 +3309,125 @@ h2 em {
 .qualify-consent input { margin-top: 3px; accent-color: #c9c9b8; }
 .qualify-error { font-family: "Inter", sans-serif; font-size: 13px; color: #f5f5f0; margin: 0; }
 .qualify-submit { text-align: center; color: #f5f5f0; border-color: #c9c9b8; margin-top: 6px; }
+
+/* ═══════════════════════════════════════════════
+   BOOK-A-CALL: PRE-CALL PAGE
+   Same editorial system as the confirmation steps:
+   hairlines, mono labels, one amber state, one sage state.
+═══════════════════════════════════════════════ */
+
+.confirmation-warning-banner--ok {
+  border-color: rgba(150, 190, 150, 0.4);
+  background: rgba(150, 190, 150, 0.06);
+  color: #a6c4a0;
+}
+
+.precall-head {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.precall-head h1 {
+  margin: 0;
+  font-size: clamp(34px, 5.4vw, 56px);
+  line-height: 1.02;
+}
+
+.precall-video .vsl-frame,
+.precall-video .vsl-shell--wide .vsl-frame {
+  max-width: none;
+}
+
+.precall-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.precall-confirm-btn {
+  min-height: 52px;
+  padding: 0 28px;
+  cursor: pointer;
+}
+
+.precall-confirm-btn:disabled {
+  cursor: default;
+}
+
+.precall-confirm-btn.is-done {
+  border-color: rgba(150, 190, 150, 0.5);
+  background: rgba(150, 190, 150, 0.08);
+  color: #a6c4a0;
+}
+
+.precall-confirm-note {
+  margin: 0;
+  color: #6b6b75;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+}
+
+.precall-proof {
+  margin-top: clamp(64px, 9vw, 120px);
+}
+
+.precall-tail {
+  margin-top: clamp(48px, 7vw, 96px);
+}
+
+.precall-faq {
+  display: flex;
+  flex-direction: column;
+}
+
+.precall-faq-item {
+  border-top: 0.5px solid #1d1d22;
+  padding: 22px 0;
+}
+
+.precall-faq-item:last-child {
+  border-bottom: 0.5px solid #1d1d22;
+}
+
+.precall-faq-item summary {
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  color: #f5f5f0;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.precall-faq-item summary::-webkit-details-marker {
+  display: none;
+}
+
+.precall-faq-item summary::after {
+  content: "+";
+  font-family: "IBM Plex Mono", monospace;
+  color: #6b6b75;
+}
+
+.precall-faq-item[open] summary::after {
+  content: "\2212";
+}
+
+.precall-faq-item p {
+  margin: 14px 0 0;
+  color: #8a8a92;
+  font-size: 14px;
+  line-height: 1.75;
+}
+
+/* Pre-call proof: four case studies sit as a 2x2, three reviews as a row of three. */
+@media (min-width: 1101px) {
+  .precall-proof .case-study-grid {
+    grid-template-columns: repeat(2, 1fr);
+    max-width: 1080px;
+  }
+  .precall-proof .review-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
