@@ -44,6 +44,11 @@
       "source": "/dm",
       "destination": "/?utm_source=instagram&utm_medium=dm&utm_campaign=sbs_bio",
       "permanent": false
+    },
+    {
+      "source": "/frontier-co",
+      "destination": "https://www.frontiersyndicate.co/?utm_source=selfbuiltsystems&utm_medium=legacy_door&utm_campaign=syndicate_launch#apply",
+      "permanent": false
     }
   ]
 }

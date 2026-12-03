@@ -55,6 +55,14 @@ const checkoutProducts: Record<
   },
 };
 
+/* The Frontier Syndicate has one front door: the application on frontiersyndicate.co.
+   The private group invite is released only by the lead intake after an application,
+   so no page on this site may carry a raw t.me link. */
+const SYNDICATE_URL = "https://www.frontiersyndicate.co/";
+function syndicateApplyUrl(medium: string) {
+  return `${SYNDICATE_URL}?utm_source=selfbuiltsystems&utm_medium=${medium}&utm_campaign=syndicate_launch#apply`;
+}
+
 const links = {
   // TODO: Replace with Gumroad product link - Master Prompt Vault $17 - automated PDF delivery + onboarding email via Gumroad (gumroad.com)
   stripeVault: "#GUMROAD_LINK_VAULT_17",
@@ -68,8 +76,7 @@ const links = {
   syndicateMonthly: "#syndicate-apply",
   // TODO: Replace with Skool or Circle community annual link
   syndicateAnnual: "#syndicate-apply",
-  // TODO: Replace with real Telegram channel invite link (e.g. https://t.me/frontiersignal)
-  syndicateSignal: "https://t.me/frontiersignal",
+  syndicateSignal: syndicateApplyUrl("signal"),
   // Council application scrolls to inline form
   council: "#syndicate-apply",
 };
@@ -111,7 +118,9 @@ function sendLead(fields: Record<string, string>) {
     const packed = Object.entries(all).filter(([k, v]) => v && k !== "email" && k !== "source").map(([k, v]) => `${k}=${String(v).replace(/[|\s]+/g, " ")}`);
     body = new URLSearchParams({ email: all.email || "no-email@sbs-qualify", source: `${all.source || "sbs"} | ${packed.join(" | ")}` });
   }
-  fetch(INTAKE_URL || LEGACY_INTAKE_URL, { method: "POST", mode: "no-cors", body }).catch(() => {});
+  // keepalive: the qualifier navigates away on the next line, and without it the
+  // browser may cancel the request mid-flight and the lead never lands.
+  fetch(INTAKE_URL || LEGACY_INTAKE_URL, { method: "POST", mode: "no-cors", body, keepalive: true }).catch(() => {});
 }
 
 function usePageMeta(title: string, description: string) {
@@ -151,8 +160,8 @@ const doors = [
   },
   {
     numeral: "III",
-    path: "/frontier-co",
-    domain: "frontiersystems.co",
+    path: syndicateApplyUrl("door"),
+    domain: "frontiersyndicate.co",
     title: "The Frontier Syndicate",
     qualifier:
       "The room around the Frontier Systems Firm. Operators, allocators, and builders working across intelligence, bits, electrons, atoms, capital, and institutions. Membership is by application.",
@@ -499,23 +508,30 @@ function DoorCards() {
         {doors.map((door, i) => (
           <FadeUp key={door.numeral} delay={i * 0.1}>
             <TiltCard className={`door-card ${door.primary ? "door-card--primary" : ""}`}>
-              <Link
-                href={door.path}
-                className="door-card-inner"
-                onClick={() => {
+              {(() => {
+                const onClick = () => {
                   track("door_chosen", { door_chosen: door.event });
                   if (door.primary) track("Lead", { content_name: "Door II intent" });
-                }}
-              >
-                <div className="door-kicker">
-                  <span>DOOR {door.numeral}</span>
-                  {door.primary ? <span className="primary-tag">primary</span> : null}
-                </div>
-                <p className="domain-label">{door.domain}</p>
-                <h3>{door.title}</h3>
-                <p>{door.qualifier}</p>
-                <span className="door-enter">Enter Door {door.numeral}</span>
-              </Link>
+                };
+                const body = (
+                  <>
+                    <div className="door-kicker">
+                      <span>DOOR {door.numeral}</span>
+                      {door.primary ? <span className="primary-tag">primary</span> : null}
+                    </div>
+                    <p className="domain-label">{door.domain}</p>
+                    <h3>{door.title}</h3>
+                    <p>{door.qualifier}</p>
+                    <span className="door-enter">Enter Door {door.numeral}</span>
+                  </>
+                );
+                // A door on another domain is a plain link: the in-app router only handles paths here.
+                return door.path.startsWith("http") ? (
+                  <a href={door.path} className="door-card-inner" onClick={onClick}>{body}</a>
+                ) : (
+                  <Link href={door.path} className="door-card-inner" onClick={onClick}>{body}</Link>
+                );
+              })()}
             </TiltCard>
           </FadeUp>
         ))}
@@ -2350,16 +2366,14 @@ function NotAFitPage() {
           {/* STEP 1: JOIN TELEGRAM */}
           <div className="not-a-fit-step-block">
             <Eyebrow>STEP 1 · DO THIS NOW</Eyebrow>
-            <h2>Join the Frontier community on Telegram.</h2>
-            <p className="not-a-fit-prose">This is where the signal lives. Operators, builders, and allocators working across AI, distribution, and personal brand. Free access. No spam. Just the thinking that informs everything Selfbuiltsystems builds.</p>
+            <h2>Apply to the Frontier Syndicate.</h2>
+            <p className="not-a-fit-prose">This is where the signal lives. Operators, builders, and allocators working across AI, infrastructure, and capital. Membership is by application and every seat is reviewed. Tell us what you are building and you will be considered for the room.</p>
             <a
               className="primary-action not-a-fit-cta"
-              href="https://t.me/+eiV7rWbkxb44MzRk"
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => track("Subscribe", { plan: "telegram_disqualified" })}
+              href={syndicateApplyUrl("not_a_fit")}
+              onClick={() => track("Subscribe", { plan: "syndicate_disqualified" })}
             >
-              Join the Telegram Group
+              Apply to the Syndicate
             </a>
           </div>
 
